@@ -37,10 +37,21 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /mobile-layout\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 1024 },
       },
+    },
+    {
+      name: "chromium-mobile",
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: devices["iPhone 13"],
+    },
+    {
+      name: "webkit-mobile",
+      testMatch: /mobile-layout\.spec\.ts/,
+      use: devices["iPhone 13"],
     },
   ],
 });

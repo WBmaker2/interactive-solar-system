@@ -964,11 +964,11 @@ input {
 
 @media (max-width: 699px) {
   .app-shell {
-    padding-bottom: 15.5rem;
+    padding-bottom: 1.5rem;
   }
 
   .scene-column {
-    padding-bottom: 11.5rem;
+    padding-bottom: 0;
   }
 
   .info-panel {
@@ -976,42 +976,32 @@ input {
   }
 
   .mobile-info-sheet {
-    position: fixed;
-    inset-inline: 0;
-    bottom: 6.85rem;
-    z-index: 22;
+    position: relative;
+    inset: auto;
+    z-index: 10;
     display: block;
-    padding: 0 0.75rem 0.85rem;
-    pointer-events: none;
+    padding: 0;
+    pointer-events: auto;
   }
 
   .mobile-info-sheet::before {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 9rem;
-    background: linear-gradient(180deg, transparent, rgba(2, 5, 11, 0.82));
-    pointer-events: none;
+    display: none;
   }
 
-  .mobile-info-sheet__content {
+  .mobile-info-sheet__content,
+  .mobile-info-sheet[data-open="true"] .mobile-info-sheet__content {
     position: relative;
     pointer-events: auto;
-    max-height: 32vh;
-    overflow: auto;
+    max-height: none;
+    overflow: visible;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 1.35rem 1.35rem 0 0;
+    border-radius: 1.35rem;
     background: rgba(10, 16, 30, 0.94);
     backdrop-filter: blur(14px);
     box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.28);
     padding: 0.9rem 1rem 1rem;
-    transform: translateY(calc(100% - 7rem));
+    transform: none;
     transition: transform 180ms ease;
-  }
-
-  .mobile-info-sheet[data-open="true"] .mobile-info-sheet__content {
-    max-height: min(58vh, 34rem);
-    transform: translateY(0);
   }
 
   .mobile-info-sheet__content--empty {
@@ -1141,10 +1131,12 @@ input {
   }
 
   .control-bar {
-    position: fixed;
-    inset-inline: 0.75rem;
-    bottom: 0.75rem;
-    z-index: 26;
+    position: sticky;
+    inset-inline: auto;
+    top: 0.75rem;
+    bottom: auto;
+    z-index: 20;
+    margin-top: 0.75rem;
     padding: 0.9rem 1rem;
   }
 
@@ -1190,10 +1182,18 @@ input {
 
   .motion-guide__panel {
     width: 100%;
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: 1.25rem 1.25rem 0 0;
   }
 
   .motion-guide__header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-bottom: 0.75rem;
+    background: #0b1220;
     flex-direction: column;
   }
 
