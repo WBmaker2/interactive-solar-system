@@ -101,8 +101,6 @@ export default function App() {
           <PlanetInfoPanel planet={selectedPlanet} />
         </main>
 
-        <MobileInfoSheet planet={selectedPlanet} />
-
         <ControlBar
           isPlaying={isPlaying}
           onOpenComparison={openComparison}
@@ -112,6 +110,8 @@ export default function App() {
           onTogglePlaying={togglePlaying}
           speedMultiplier={speedMultiplier}
         />
+
+        <MobileInfoSheet planet={selectedPlanet} />
       </div>
 
       <ComparisonSheet

@@ -63,7 +63,6 @@ export function useSolarSystemApp() {
       return;
     }
 
-    const completedMissionId = currentMission.id;
     setMissionSecondsRemaining(10);
     const intervalId = window.setInterval(() => {
       setMissionSecondsRemaining((currentSecondsRemaining) =>

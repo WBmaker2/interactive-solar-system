@@ -31,6 +31,10 @@ export function getMissionRetryFeedback(
   mission: MissionDefinition,
   planet: PlanetRecord,
 ) {
+  if (mission.id === "earth-like-planet" && planet.id === "earth") {
+    return "지구 자신이 아닌 행성들의 지름을 지구와 비교해 보세요.";
+  }
+
   return (
     retryTemplates[mission.id]?.(planet.nameKo) ??
     "행성의 거리와 크기를 다시 비교해 보세요."

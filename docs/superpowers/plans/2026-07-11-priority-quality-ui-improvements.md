@@ -26,17 +26,18 @@
 
 **Files:**
 - Modify: `src/styles/app.css`
+- Modify: `src/App.tsx`
 - Create: `tests/e2e/mobile-layout.spec.ts`
 - Modify: `playwright.config.ts`
 - Modify: `.github/workflows/deploy.yml`
 
 **Interfaces:**
 - Consumes: `.mobile-info-sheet`, `.control-bar`, `.scene-stage__planet-controls`, `.motion-guide__panel`, `.motion-guide__header`
-- Produces: 모바일 문서 흐름 안에서 겹치지 않는 정보 시트와 sticky 조작 바, `chromium-mobile` 및 `webkit-mobile` Playwright 프로젝트
+- Produces: 행성 조작 버튼, 조작 바, 정보 시트가 순서대로 이어지는 모바일 일반 문서 흐름과 `chromium-mobile` 및 `webkit-mobile` Playwright 프로젝트
 
 - [ ] **Step 1: Write the failing mobile geometry tests**
 
-Create `tests/e2e/mobile-layout.spec.ts` with browser-level assertions that compare real bounding boxes:
+Create `tests/e2e/mobile-layout.spec.ts` with browser-level assertions that inspect the unchanged product DOM order and compare real document coordinates. Tests must not append, remove, or otherwise mutate product layout:
 
 ```ts
 import { expect, test, type Locator } from "@playwright/test";
@@ -55,15 +56,15 @@ async function expectBefore(first: Locator, second: Locator) {
 }
 
 test.describe("mobile layout safety", () => {
-  test("keeps the planet controls, info sheet, and control bar in non-overlapping flow", async ({ page }) => {
+  test("keeps planet controls, the control bar, and the info sheet in non-overlapping document flow", async ({ page }) => {
     await page.goto(appEntryPath);
 
     const planetControls = page.locator(".scene-stage__planet-controls");
     const infoSheet = page.getByRole("complementary", { name: "행성 정보 바텀 시트" });
     const controlBar = page.getByRole("contentinfo", { name: "태양계 조작 바" });
 
-    await expectBefore(planetControls, infoSheet);
-    await expectBefore(infoSheet, controlBar);
+    await expectBefore(planetControls, controlBar);
+    await expectBefore(controlBar, infoSheet);
   });
 
   test("keeps the motion guide inside a 320 by 568 viewport and scrollable", async ({ page }) => {
@@ -91,9 +92,9 @@ test.describe("mobile layout safety", () => {
 
 Run: `npx playwright test tests/e2e/mobile-layout.spec.ts --project=chromium-mobile`
 
-Expected: FAIL because the project is not defined and the current fixed layers overlap or the 320x568 dialog exceeds the viewport.
+Expected: FAIL because the current product DOM places the information sheet before the control bar, while the corrected mobile reading order requires controls before information.
 
-- [ ] **Step 3: Move mobile surfaces into safe document flow and constrain the dialog**
+- [ ] **Step 3: Use safe normal document flow and constrain the dialog**
 
 In the `@media (max-width: 699px)` block of `src/styles/app.css`, replace fixed overlap compensation with these binding declarations while preserving the existing scene minimum heights:
 
@@ -111,6 +112,7 @@ In the `@media (max-width: 699px)` block of `src/styles/app.css`, replace fixed 
   inset: auto;
   z-index: 10;
   display: block;
+  margin-top: 0.75rem;
   padding: 0;
   pointer-events: auto;
 }
@@ -128,11 +130,6 @@ In the `@media (max-width: 699px)` block of `src/styles/app.css`, replace fixed 
 }
 
 .control-bar {
-  position: sticky;
-  inset-inline: auto;
-  top: 0.75rem;
-  bottom: auto;
-  z-index: 20;
   margin-top: 0.75rem;
   padding: 0.9rem 1rem;
 }
@@ -154,7 +151,7 @@ In the `@media (max-width: 699px)` block of `src/styles/app.css`, replace fixed 
 }
 ```
 
-**Sticky control-bar decision:** Use `top: 0.75rem` rather than bottom sticky positioning. A bottom constraint pulls this later document-flow element upward before it reaches its normal-flow position, which visibly overlaps the preceding information sheet. Top sticky preserves the sheet-to-control-bar reading order; the mobile E2E suite provides test-only scroll runway to exercise the sticky threshold without adding production whitespace.
+Move `<ControlBar />` before `<MobileInfoSheet />` in `App` so the mobile sequence is orbit scene and planet controls, control bar, then selected-planet information. Desktop appearance remains unchanged because the mobile information sheet is hidden there. Sticky positioning is intentionally removed: as the final product-flow child it had no valid production scroll runway, and adding a test-only runway produced a false positive. A sticky overlay could also obscure the planet information that follows the controls, so normal non-overlapping document flow is the safer user-level contract.
 
 - [ ] **Step 4: Add separate mobile Chromium and WebKit projects**
 

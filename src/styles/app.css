@@ -1042,6 +1042,7 @@ input {
     inset: auto;
     z-index: 10;
     display: block;
+    margin-top: 0.75rem;
     padding: 0;
     pointer-events: auto;
   }
@@ -1197,11 +1198,6 @@ input {
   }
 
   .control-bar {
-    position: sticky;
-    inset-inline: auto;
-    top: 0.75rem;
-    bottom: auto;
-    z-index: 20;
     margin-top: 0.75rem;
     padding: 0.9rem 1rem;
   }

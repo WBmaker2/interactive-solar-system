@@ -59,4 +59,13 @@ describe("getMissionRetryFeedback", () => {
       "지구의 지름을 다른 행성과 다시 비교해 보세요.",
     );
   });
+
+  it("guides an Earth selection in the earth-like mission without revealing Venus", () => {
+    const earth = planets.find((planet) => planet.id === "earth");
+
+    expect(earth).toBeDefined();
+    expect(getMissionRetryFeedback(missions[3], earth!)).toBe(
+      "지구 자신이 아닌 행성들의 지름을 지구와 비교해 보세요.",
+    );
+  });
 });

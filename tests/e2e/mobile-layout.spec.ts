@@ -2,15 +2,29 @@ import { expect, test, type Locator } from "@playwright/test";
 
 const appEntryPath = "./";
 
-async function expectBefore(first: Locator, second: Locator) {
-  const [firstBox, secondBox] = await Promise.all([
-    first.boundingBox(),
-    second.boundingBox(),
+async function expectNormalFlowBefore(first: Locator, second: Locator) {
+  const [isBeforeInDocument, layout] = await Promise.all([
+    first.evaluate(
+      (element, followingElement) =>
+        Boolean(element.compareDocumentPosition(followingElement) & Node.DOCUMENT_POSITION_FOLLOWING),
+      await second.elementHandle(),
+    ),
+    first.evaluate(
+      (element, followingElement) => {
+        const firstBox = element.getBoundingClientRect();
+        const secondBox = followingElement.getBoundingClientRect();
+
+        return {
+          firstBottom: firstBox.bottom + window.scrollY,
+          secondTop: secondBox.top + window.scrollY,
+        };
+      },
+      await second.elementHandle(),
+    ),
   ]);
 
-  expect(firstBox).not.toBeNull();
-  expect(secondBox).not.toBeNull();
-  expect(firstBox!.y + firstBox!.height).toBeLessThanOrEqual(secondBox!.y + 1);
+  expect(isBeforeInDocument).toBe(true);
+  expect(layout.firstBottom).toBeLessThanOrEqual(layout.secondTop + 1);
 }
 
 test.describe("mobile layout safety", () => {
@@ -20,7 +34,7 @@ test.describe("mobile layout safety", () => {
     expect(page.context().browser()?.browserType().name()).toBe(expectedBrowserName);
   });
 
-  test("keeps the planet controls, info sheet, and control bar in non-overlapping flow", async ({
+  test("keeps planet controls, the control bar, and the info sheet in non-overlapping document flow", async ({
     page,
   }) => {
     await page.goto(appEntryPath);
@@ -29,64 +43,27 @@ test.describe("mobile layout safety", () => {
     const infoSheet = page.getByRole("complementary", { name: "행성 정보 바텀 시트" });
     const controlBar = page.getByRole("contentinfo", { name: "태양계 조작 바" });
 
-    await expectBefore(planetControls, infoSheet);
-    await expectBefore(infoSheet, controlBar);
+    await expectNormalFlowBefore(planetControls, controlBar);
+    await expectNormalFlowBefore(controlBar, infoSheet);
+    await expect(controlBar).toHaveCSS("position", "relative");
   });
 
-  test("keeps the sticky control bar in view without covering the preceding info sheet", async ({
+  test("keeps selected Earth information after the control bar without overlap when scrolled", async ({
     page,
   }) => {
     await page.goto(appEntryPath);
     await page.getByRole("button", { name: "지구 선택" }).click();
 
+    const planetControls = page.locator(".scene-stage__planet-controls");
     const infoSheet = page.getByRole("complementary", { name: "행성 정보 바텀 시트" });
     const controlBar = page.getByRole("contentinfo", { name: "태양계 조작 바" });
 
-    await page.evaluate(() => {
-      // The control bar is the final flow element, so add test-only scroll runway to reach its sticky threshold.
-      const scrollRunway = document.createElement("div");
-      const content = document.querySelector(".app-shell__content");
+    await infoSheet.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
-      if (!content) {
-        throw new Error("app content is required to test control bar stickiness");
-      }
-
-      scrollRunway.setAttribute("data-test-scroll-runway", "true");
-      scrollRunway.style.height = "calc(100vh + 2rem)";
-      content.append(scrollRunway);
-    });
-    await controlBar.scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollBy(0, window.innerHeight + 32));
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY), { message: "control bar should be reached by scrolling" })
-      .toBeGreaterThan(0);
-
-    const [infoSheetBox, controlBarLayout, viewportHeight] = await Promise.all([
-      infoSheet.boundingBox(),
-      controlBar.evaluate((element) => {
-        const stickyBox = element.getBoundingClientRect();
-        const inlinePosition = element.style.position;
-
-        element.style.position = "static";
-        const normalFlowY = element.getBoundingClientRect().y;
-        element.style.position = inlinePosition;
-
-        return {
-          height: stickyBox.height,
-          normalFlowY,
-          position: getComputedStyle(element).position,
-          y: stickyBox.y,
-        };
-      }),
-      page.evaluate(() => window.innerHeight),
-    ]);
-
-    expect(infoSheetBox).not.toBeNull();
-    expect(controlBarLayout.position).toBe("sticky");
-    expect(controlBarLayout.y).toBeGreaterThanOrEqual(0);
-    expect(controlBarLayout.y + controlBarLayout.height).toBeLessThanOrEqual(viewportHeight);
-    expect(controlBarLayout.y).toBeGreaterThan(controlBarLayout.normalFlowY + 1);
-    expect(infoSheetBox!.y + infoSheetBox!.height).toBeLessThanOrEqual(controlBarLayout.y + 1);
+    await expectNormalFlowBefore(planetControls, controlBar);
+    await expectNormalFlowBefore(controlBar, infoSheet);
+    await expect(infoSheet).toContainText("지구");
   });
 
   test("keeps the motion guide inside a 320 by 568 viewport and scrollable", async ({ page }) => {
