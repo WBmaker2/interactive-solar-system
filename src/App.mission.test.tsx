@@ -57,8 +57,8 @@ describe("App mission strip", () => {
 
     render(<App />);
 
-    expect(screen.getByLabelText("오늘의 미션")).toHaveAttribute("aria-live", "polite");
-    expect(screen.getByLabelText("오늘의 미션")).toHaveAttribute("aria-atomic", "true");
+    expect(screen.getByLabelText("오늘의 미션")).not.toHaveAttribute("aria-live");
+    expect(screen.getByLabelText("오늘의 미션")).not.toHaveAttribute("aria-atomic");
     expect(screen.getByText("완료")).toBeInTheDocument();
     expect(screen.getByText(missions[0].prompt)).toBeInTheDocument();
     expect(screen.getByText("정답")).toBeInTheDocument();
@@ -73,6 +73,53 @@ describe("App mission strip", () => {
     fireEvent.click(screen.getByRole("button", { name: "바로 다음 미션" }));
 
     expect(advanceMission).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the visible countdown outside the mission state live region", () => {
+    mockUseSolarSystemApp.mockReturnValue(
+      createHookState({
+        currentMission: missions[0],
+        isCurrentMissionComplete: true,
+        missionSecondsRemaining: 10,
+      }),
+    );
+
+    render(<App />);
+
+    const missionStrip = screen.getByLabelText("오늘의 미션");
+    const countdown = screen.getByText("다음 미션까지 10초");
+    const announcement = screen.getByLabelText("미션 상태 알림");
+
+    expect(missionStrip).toContainElement(countdown);
+    expect(announcement).toHaveAttribute("aria-live", "polite");
+    expect(announcement).toHaveAttribute("aria-atomic", "true");
+    expect(announcement).not.toContainElement(countdown);
+  });
+
+  it("does not change the mission announcement on countdown ticks", () => {
+    mockUseSolarSystemApp.mockReturnValue(
+      createHookState({
+        currentMission: missions[0],
+        isCurrentMissionComplete: true,
+        missionSecondsRemaining: 10,
+      }),
+    );
+
+    const { rerender } = render(<App />);
+    const announcement = screen.getByLabelText("미션 상태 알림");
+    const announcementBeforeTick = announcement.textContent;
+
+    mockUseSolarSystemApp.mockReturnValue(
+      createHookState({
+        currentMission: missions[0],
+        isCurrentMissionComplete: true,
+        missionSecondsRemaining: 9,
+      }),
+    );
+    rerender(<App />);
+
+    expect(screen.getByText("다음 미션까지 9초")).toBeInTheDocument();
+    expect(screen.getByLabelText("미션 상태 알림")).toHaveTextContent(announcementBeforeTick ?? "");
   });
 
   it("wires retry feedback to the mission strip instead of the normal hint", () => {
@@ -102,7 +149,9 @@ describe("App mission strip", () => {
 
     render(<App />);
 
-    expect(screen.getByText("모든 미션을 완료했어요.")).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText("오늘의 미션")).getByText("모든 미션을 완료했어요."),
+    ).toBeInTheDocument();
     expect(screen.queryByText("진행 중")).not.toBeInTheDocument();
     expect(screen.queryByText("완료")).not.toBeInTheDocument();
   });

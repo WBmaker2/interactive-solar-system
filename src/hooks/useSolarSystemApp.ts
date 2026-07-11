@@ -6,14 +6,39 @@ import { evaluateMission, getMissionRetryFeedback } from "../lib/missions";
 import { defaultSpeedMultiplier } from "../lib/speed-options";
 import type { ComparisonMode, PlanetId } from "../types/solar-system";
 
-function createInitialMissionProgress() {
+interface MissionProgress {
+  currentMissionIndex: number;
+  completedMissionIds: string[];
+}
+
+function createInitialMissionProgress(): MissionProgress {
   return {
     currentMissionIndex: 0,
-    completedMissionIds: [] as string[],
+    completedMissionIds: [],
   };
 }
 
 const missionAutoAdvanceDelayMs = 10_000;
+
+function advanceCompletedMission(
+  currentProgress: MissionProgress,
+  completedMissionId: string,
+): MissionProgress {
+  const missionAtCurrentIndex = missions[currentProgress.currentMissionIndex] ?? null;
+
+  if (
+    missionAtCurrentIndex === null ||
+    missionAtCurrentIndex.id !== completedMissionId ||
+    !currentProgress.completedMissionIds.includes(completedMissionId)
+  ) {
+    return currentProgress;
+  }
+
+  return {
+    ...currentProgress,
+    currentMissionIndex: Math.min(currentProgress.currentMissionIndex + 1, missions.length),
+  };
+}
 
 export function useSolarSystemApp() {
   const [isPlaying, setIsPlaying] = useState(true);
@@ -41,42 +66,26 @@ export function useSolarSystemApp() {
     const completedMissionId = currentMission.id;
     setMissionSecondsRemaining(10);
     const intervalId = window.setInterval(() => {
-      setMissionSecondsRemaining((currentSecondsRemaining) => {
-        if (currentSecondsRemaining === null) {
-          return currentSecondsRemaining;
-        }
-
-        const nextSecondsRemaining = currentSecondsRemaining - 1;
-
-        if (nextSecondsRemaining > 0) {
-          return nextSecondsRemaining;
-        }
-
-        setMissionProgress((currentProgress) => {
-          const missionAtCurrentIndex = missions[currentProgress.currentMissionIndex] ?? null;
-
-          if (
-            missionAtCurrentIndex === null ||
-            missionAtCurrentIndex.id !== completedMissionId ||
-            !currentProgress.completedMissionIds.includes(completedMissionId)
-          ) {
-            return currentProgress;
-          }
-
-          return {
-            ...currentProgress,
-            currentMissionIndex: Math.min(currentProgress.currentMissionIndex + 1, missions.length),
-          };
-        });
-
-        return 0;
-      });
+      setMissionSecondsRemaining((currentSecondsRemaining) =>
+        currentSecondsRemaining === null ? null : Math.max(currentSecondsRemaining - 1, 0),
+      );
     }, missionAutoAdvanceDelayMs / 10);
 
     return () => {
       window.clearInterval(intervalId);
     };
   }, [currentMission, isCurrentMissionComplete]);
+
+  useEffect(() => {
+    if (currentMission === null || !isCurrentMissionComplete || missionSecondsRemaining !== 0) {
+      return;
+    }
+
+    const completedMissionId = currentMission.id;
+    setMissionProgress((currentProgress) =>
+      advanceCompletedMission(currentProgress, completedMissionId),
+    );
+  }, [currentMission, isCurrentMissionComplete, missionSecondsRemaining]);
 
   const selectPlanet = (planetId: PlanetId | null) => {
     setSelectedPlanetId(planetId);
@@ -130,22 +139,9 @@ export function useSolarSystemApp() {
     const completedMissionId = currentMission.id;
     setMissionRetryFeedback(null);
     setMissionSecondsRemaining(null);
-    setMissionProgress((currentProgress) => {
-      const missionAtCurrentIndex = missions[currentProgress.currentMissionIndex] ?? null;
-
-      if (
-        missionAtCurrentIndex === null ||
-        missionAtCurrentIndex.id !== completedMissionId ||
-        !currentProgress.completedMissionIds.includes(completedMissionId)
-      ) {
-        return currentProgress;
-      }
-
-      return {
-        ...currentProgress,
-        currentMissionIndex: Math.min(currentProgress.currentMissionIndex + 1, missions.length),
-      };
-    });
+    setMissionProgress((currentProgress) =>
+      advanceCompletedMission(currentProgress, completedMissionId),
+    );
   };
 
   const togglePlaying = () => {

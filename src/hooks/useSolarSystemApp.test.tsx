@@ -137,6 +137,38 @@ describe("useSolarSystemApp", () => {
     expect(result.current.missionSecondsRemaining).toBeNull();
   });
 
+  it("advances exactly once when manual advance races the final timer tick", () => {
+    const { result } = renderHook(() => useSolarSystemApp());
+
+    act(() => result.current.selectPlanet("mercury"));
+    act(() => {
+      vi.advanceTimersByTime(9_000);
+    });
+
+    expect(result.current.missionSecondsRemaining).toBe(1);
+
+    act(() => {
+      result.current.advanceMission();
+      vi.advanceTimersByTime(1_000);
+    });
+
+    expect(result.current.currentMissionIndex).toBe(1);
+    expect(result.current.currentMission?.id).toBe(missions[1].id);
+    expect(result.current.completedMissionIds).toEqual([missions[0].id]);
+    expect(result.current.missionSecondsRemaining).toBeNull();
+  });
+
+  it("does not show retry feedback when another planet is selected after completion", () => {
+    const { result } = renderHook(() => useSolarSystemApp());
+
+    act(() => result.current.selectPlanet("mercury"));
+    act(() => result.current.selectPlanet("venus"));
+
+    expect(result.current.currentMissionIndex).toBe(0);
+    expect(result.current.isCurrentMissionComplete).toBe(true);
+    expect(result.current.missionRetryFeedback).toBeNull();
+  });
+
   it("tracks play and speed controls as UI state", () => {
     const { result } = renderHook(() => useSolarSystemApp());
 
