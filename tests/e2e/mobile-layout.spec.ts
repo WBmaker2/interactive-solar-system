@@ -113,4 +113,25 @@ test.describe("mobile layout safety", () => {
       expect(Math.abs(box.y - buttonBoxes[0].y)).toBeLessThanOrEqual(1);
     }
   });
+
+  test("keeps the opened update history within a 320px viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(appEntryPath);
+    await page.locator(".update-history > summary").click();
+
+    const panel = page.getByRole("region", { name: "업데이트 내역" });
+    const panelBox = await panel.boundingBox();
+    const dimensions = await panel.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+
+    expect(panelBox).not.toBeNull();
+    expect(panelBox!.x).toBeGreaterThanOrEqual(0);
+    expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(320);
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(320);
+  });
 });

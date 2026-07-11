@@ -5,7 +5,7 @@ import App from "./App";
 
 describe("태양계 앱 셸", () => {
   it("renders the classroom shell landmarks and time control", () => {
-    render(<App />);
+    const { container } = render(<App />);
 
     expect(
       screen.getByRole("heading", { name: "내 손안의 우주" })
@@ -35,6 +35,8 @@ describe("태양계 앱 셸", () => {
     expect(
       screen.getByRole("complementary", { name: "행성 정보 바텀 시트" })
     ).toBeInTheDocument();
+    expect(container.querySelector("header details.update-history")).toBeInTheDocument();
+    expect(screen.getByText("학습·모바일 개선")).toBeInTheDocument();
   });
 
   it("opens and closes the comparison sheet from the control bar", async () => {

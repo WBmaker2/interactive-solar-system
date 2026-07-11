@@ -8,6 +8,7 @@ import MobileInfoSheet from "./components/ui/MobileInfoSheet";
 import MotionGuideDialog from "./components/ui/MotionGuideDialog";
 import PlanetInfoPanel from "./components/ui/PlanetInfoPanel";
 import ScaleNotice from "./components/ui/ScaleNotice";
+import UpdateHistory from "./components/ui/UpdateHistory";
 import { useSolarSystemApp } from "./hooks/useSolarSystemApp";
 
 export default function App() {
@@ -48,12 +49,15 @@ export default function App() {
     <div className="app-shell">
       <div aria-hidden={isOverlayOpen} className="app-shell__content">
         <header className="app-header">
-          <div className="app-header__copy">
-            <p className="app-header__eyebrow">5~6학년 과학</p>
-            <h1>내 손안의 우주</h1>
-            <p className="app-header__lead">
-              태양을 중심으로 행성의 거리, 크기, 공전 속도를 직접 비교해 보세요.
-            </p>
+          <div className="app-header__top">
+            <div className="app-header__copy">
+              <p className="app-header__eyebrow">5~6학년 과학</p>
+              <h1>내 손안의 우주</h1>
+              <p className="app-header__lead">
+                태양을 중심으로 행성의 거리, 크기, 공전 속도를 직접 비교해 보세요.
+              </p>
+            </div>
+            <UpdateHistory />
           </div>
 
           <p aria-atomic="true" aria-label="미션 상태 알림" aria-live="polite" className="sr-only">
