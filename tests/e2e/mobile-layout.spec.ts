@@ -14,6 +14,12 @@ async function expectBefore(first: Locator, second: Locator) {
 }
 
 test.describe("mobile layout safety", () => {
+  test("runs each mobile project in its declared browser engine", async ({ page }, testInfo) => {
+    const expectedBrowserName = testInfo.project.name === "chromium-mobile" ? "chromium" : "webkit";
+
+    expect(page.context().browser()?.browserType().name()).toBe(expectedBrowserName);
+  });
+
   test("keeps the planet controls, info sheet, and control bar in non-overlapping flow", async ({
     page,
   }) => {
@@ -25,6 +31,62 @@ test.describe("mobile layout safety", () => {
 
     await expectBefore(planetControls, infoSheet);
     await expectBefore(infoSheet, controlBar);
+  });
+
+  test("keeps the sticky control bar in view without covering the preceding info sheet", async ({
+    page,
+  }) => {
+    await page.goto(appEntryPath);
+    await page.getByRole("button", { name: "지구 선택" }).click();
+
+    const infoSheet = page.getByRole("complementary", { name: "행성 정보 바텀 시트" });
+    const controlBar = page.getByRole("contentinfo", { name: "태양계 조작 바" });
+
+    await page.evaluate(() => {
+      // The control bar is the final flow element, so add test-only scroll runway to reach its sticky threshold.
+      const scrollRunway = document.createElement("div");
+      const content = document.querySelector(".app-shell__content");
+
+      if (!content) {
+        throw new Error("app content is required to test control bar stickiness");
+      }
+
+      scrollRunway.setAttribute("data-test-scroll-runway", "true");
+      scrollRunway.style.height = "calc(100vh + 2rem)";
+      content.append(scrollRunway);
+    });
+    await controlBar.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight + 32));
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), { message: "control bar should be reached by scrolling" })
+      .toBeGreaterThan(0);
+
+    const [infoSheetBox, controlBarLayout, viewportHeight] = await Promise.all([
+      infoSheet.boundingBox(),
+      controlBar.evaluate((element) => {
+        const stickyBox = element.getBoundingClientRect();
+        const inlinePosition = element.style.position;
+
+        element.style.position = "static";
+        const normalFlowY = element.getBoundingClientRect().y;
+        element.style.position = inlinePosition;
+
+        return {
+          height: stickyBox.height,
+          normalFlowY,
+          position: getComputedStyle(element).position,
+          y: stickyBox.y,
+        };
+      }),
+      page.evaluate(() => window.innerHeight),
+    ]);
+
+    expect(infoSheetBox).not.toBeNull();
+    expect(controlBarLayout.position).toBe("sticky");
+    expect(controlBarLayout.y).toBeGreaterThanOrEqual(0);
+    expect(controlBarLayout.y + controlBarLayout.height).toBeLessThanOrEqual(viewportHeight);
+    expect(controlBarLayout.y).toBeGreaterThan(controlBarLayout.normalFlowY + 1);
+    expect(infoSheetBox!.y + infoSheetBox!.height).toBeLessThanOrEqual(controlBarLayout.y + 1);
   });
 
   test("keeps the motion guide inside a 320 by 568 viewport and scrollable", async ({ page }) => {

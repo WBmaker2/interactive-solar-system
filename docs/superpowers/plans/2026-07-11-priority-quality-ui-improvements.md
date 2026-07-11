@@ -130,7 +130,8 @@ In the `@media (max-width: 699px)` block of `src/styles/app.css`, replace fixed 
 .control-bar {
   position: sticky;
   inset-inline: auto;
-  bottom: 0.75rem;
+  top: 0.75rem;
+  bottom: auto;
   z-index: 20;
   margin-top: 0.75rem;
   padding: 0.9rem 1rem;
@@ -152,6 +153,8 @@ In the `@media (max-width: 699px)` block of `src/styles/app.css`, replace fixed 
   background: #0b1220;
 }
 ```
+
+**Sticky control-bar decision:** Use `top: 0.75rem` rather than bottom sticky positioning. A bottom constraint pulls this later document-flow element upward before it reaches its normal-flow position, which visibly overlaps the preceding information sheet. Top sticky preserves the sheet-to-control-bar reading order; the mobile E2E suite provides test-only scroll runway to exercise the sticky threshold without adding production whitespace.
 
 - [ ] **Step 4: Add separate mobile Chromium and WebKit projects**
 

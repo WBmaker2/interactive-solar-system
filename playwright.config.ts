@@ -46,12 +46,18 @@ export default defineConfig({
     {
       name: "chromium-mobile",
       testMatch: /mobile-layout\.spec\.ts/,
-      use: devices["iPhone 13"],
+      use: {
+        ...devices["iPhone 13"],
+        browserName: "chromium",
+      },
     },
     {
       name: "webkit-mobile",
       testMatch: /mobile-layout\.spec\.ts/,
-      use: devices["iPhone 13"],
+      use: {
+        ...devices["iPhone 13"],
+        browserName: "webkit",
+      },
     },
   ],
 });
