@@ -3,5 +3,6 @@ dist/
 output/
 .playwright-cli/
 .superpowers/
+.worktrees/
 *.tsbuildinfo
 .DS_Store
