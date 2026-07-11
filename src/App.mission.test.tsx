@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { missions } from "./data/missions";
@@ -21,10 +21,13 @@ function createHookState(overrides: Partial<ReturnType<typeof mockUseSolarSystem
     speedMultiplier: 1,
     currentMission: missions[0],
     isCurrentMissionComplete: false,
+    missionRetryFeedback: null,
+    missionSecondsRemaining: null,
     comparisonMode: "size" as ComparisonMode,
     isComparisonOpen: false,
     sceneResetVersion: 0,
     selectPlanet: vi.fn(),
+    advanceMission: vi.fn(),
     togglePlaying: vi.fn(),
     setSpeedMultiplier: vi.fn(),
     resetScene: vi.fn(),
@@ -41,10 +44,14 @@ describe("App mission strip", () => {
   });
 
   it("shows the completed status for the current mission", () => {
+    const advanceMission = vi.fn();
+
     mockUseSolarSystemApp.mockReturnValue(
       createHookState({
         currentMission: missions[0],
         isCurrentMissionComplete: true,
+        missionSecondsRemaining: 10,
+        advanceMission,
       }),
     );
 
@@ -61,6 +68,28 @@ describe("App mission strip", () => {
     expect(within(explanation).getByText(missions[0].completionExplanation.answer)).toBeInTheDocument();
     expect(within(explanation).getByText(missions[0].completionExplanation.reason)).toBeInTheDocument();
     expect(within(explanation).getByText(missions[0].completionExplanation.caution)).toBeInTheDocument();
+    expect(screen.getByText("다음 미션까지 10초")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "바로 다음 미션" }));
+
+    expect(advanceMission).toHaveBeenCalledTimes(1);
+  });
+
+  it("wires retry feedback to the mission strip instead of the normal hint", () => {
+    mockUseSolarSystemApp.mockReturnValue(
+      createHookState({
+        currentMission: missions[0],
+        missionRetryFeedback: "금성의 공전 주기와 태양까지의 거리를 다시 비교해 보세요.",
+      }),
+    );
+
+    render(<App />);
+
+    expect(screen.getByText("다시 생각")).toBeInTheDocument();
+    expect(
+      screen.getByText("금성의 공전 주기와 태양까지의 거리를 다시 비교해 보세요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("힌트")).not.toBeInTheDocument();
   });
 
   it("shows the all-clear message when no mission is left", () => {

@@ -19,10 +19,13 @@ export default function App() {
     speedMultiplier,
     currentMission,
     isCurrentMissionComplete,
+    missionRetryFeedback,
+    missionSecondsRemaining,
     comparisonMode,
     isComparisonOpen,
     sceneResetVersion,
     selectPlanet,
+    advanceMission,
     togglePlaying,
     setSpeedMultiplier,
     resetScene,
@@ -59,7 +62,16 @@ export default function App() {
                 explanation={
                   isCurrentMissionComplete ? currentMission.completionExplanation : undefined
                 }
-                status={isCurrentMissionComplete ? "completed" : "active"}
+                status={
+                  isCurrentMissionComplete
+                    ? "completed"
+                    : missionRetryFeedback
+                      ? "retry"
+                      : "active"
+                }
+                retryFeedback={missionRetryFeedback ?? undefined}
+                secondsRemaining={missionSecondsRemaining ?? undefined}
+                onAdvance={advanceMission}
               />
             ) : (
               <p className="mission-strip__complete">모든 미션을 완료했어요.</p>

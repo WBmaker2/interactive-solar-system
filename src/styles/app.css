@@ -104,6 +104,12 @@ input {
   color: #dbffe8;
 }
 
+.mission-chip--retry {
+  border-color: rgba(255, 174, 82, 0.62);
+  background: rgba(177, 102, 28, 0.18);
+  color: #fff0d0;
+}
+
 .mission-chip__status {
   font-size: 0.72rem;
   letter-spacing: 0.14em;
@@ -139,6 +145,10 @@ input {
   flex: 1 1 15rem;
 }
 
+.mission-chip__retry-feedback {
+  color: rgba(255, 240, 208, 0.94);
+}
+
 .mission-chip__explanation {
   display: grid;
   gap: 0.55rem;
@@ -167,6 +177,34 @@ input {
   font-size: 0.93rem;
   line-height: 1.5;
   color: #f3f8ff;
+}
+
+.mission-chip__advance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  color: rgba(219, 255, 232, 0.88);
+}
+
+.mission-chip__advance button {
+  border: 1px solid rgba(129, 222, 164, 0.44);
+  border-radius: 999px;
+  background: rgba(129, 222, 164, 0.12);
+  color: #e2ffec;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.38rem 0.68rem;
+}
+
+.mission-chip__advance button:hover,
+.mission-chip__advance button:focus-visible {
+  border-color: rgba(173, 255, 201, 0.8);
+  background: rgba(129, 222, 164, 0.22);
+  outline: none;
 }
 
 .mission-strip__complete {

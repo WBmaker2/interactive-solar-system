@@ -43,22 +43,25 @@ describe("useSolarSystemApp", () => {
     expect(result.current.currentMissionIndex).toBe(0);
     expect(result.current.currentMission?.id).toBe(missions[0].id);
     expect(result.current.isCurrentMissionComplete).toBe(true);
+    expect(result.current.missionSecondsRemaining).toBe(10);
 
     act(() => {
-      vi.advanceTimersByTime(9_999);
+      vi.advanceTimersByTime(1_000);
     });
 
     expect(result.current.currentMissionIndex).toBe(0);
     expect(result.current.currentMission?.id).toBe(missions[0].id);
     expect(result.current.isCurrentMissionComplete).toBe(true);
+    expect(result.current.missionSecondsRemaining).toBe(9);
 
     act(() => {
-      vi.advanceTimersByTime(1);
+      vi.advanceTimersByTime(9_000);
     });
 
     expect(result.current.currentMissionIndex).toBe(1);
     expect(result.current.currentMission?.id).toBe(missions[1].id);
     expect(result.current.isCurrentMissionComplete).toBe(false);
+    expect(result.current.missionSecondsRemaining).toBeNull();
   });
 
   it("does not skip a mission when selectPlanet is called twice in one event", () => {
@@ -104,7 +107,7 @@ describe("useSolarSystemApp", () => {
     expect(result.current.isCurrentMissionComplete).toBe(false);
   });
 
-  it("wrong planet selection does not progress the mission", () => {
+  it("shows retry feedback without progressing after a wrong planet selection", () => {
     const { result } = renderHook(() => useSolarSystemApp());
 
     act(() => result.current.selectPlanet("venus"));
@@ -114,6 +117,24 @@ describe("useSolarSystemApp", () => {
     expect(result.current.currentMissionIndex).toBe(0);
     expect(result.current.currentMission?.id).toBe(missions[0].id);
     expect(result.current.isCurrentMissionComplete).toBe(false);
+    expect(result.current.missionRetryFeedback).toBe(
+      "금성의 공전 주기와 태양까지의 거리를 다시 비교해 보세요.",
+    );
+  });
+
+  it("advances immediately only after the current mission is complete", () => {
+    const { result } = renderHook(() => useSolarSystemApp());
+
+    act(() => result.current.advanceMission());
+
+    expect(result.current.currentMissionIndex).toBe(0);
+
+    act(() => result.current.selectPlanet("mercury"));
+    act(() => result.current.advanceMission());
+
+    expect(result.current.currentMissionIndex).toBe(1);
+    expect(result.current.currentMission?.id).toBe(missions[1].id);
+    expect(result.current.missionSecondsRemaining).toBeNull();
   });
 
   it("tracks play and speed controls as UI state", () => {
@@ -181,12 +202,40 @@ describe("useSolarSystemApp", () => {
     expect(result.current.isCurrentMissionComplete).toBe(false);
   });
 
-  it("cancels a pending auto-advance when the scene resets", () => {
+  it("allows manual advancement from a completed final mission", () => {
     const { result } = renderHook(() => useSolarSystemApp());
+
+    for (const planetId of ["mercury", "neptune", "jupiter"] as const) {
+      act(() => result.current.selectPlanet(planetId));
+      act(() => result.current.advanceMission());
+    }
+
+    act(() => result.current.selectPlanet("venus"));
+
+    expect(result.current.currentMission?.id).toBe(missions[3].id);
+    expect(result.current.isCurrentMissionComplete).toBe(true);
+    expect(result.current.missionSecondsRemaining).toBe(10);
+
+    act(() => result.current.advanceMission());
+
+    expect(result.current.currentMission).toBeNull();
+    expect(result.current.currentMissionIndex).toBe(missions.length);
+    expect(result.current.missionSecondsRemaining).toBeNull();
+  });
+
+  it("clears retry feedback and cancels a pending auto-advance when the scene resets", () => {
+    const { result } = renderHook(() => useSolarSystemApp());
+
+    act(() => result.current.selectPlanet("venus"));
+
+    expect(result.current.missionRetryFeedback).toBe(
+      "금성의 공전 주기와 태양까지의 거리를 다시 비교해 보세요.",
+    );
 
     act(() => result.current.selectPlanet("mercury"));
 
     expect(result.current.isCurrentMissionComplete).toBe(true);
+    expect(result.current.missionRetryFeedback).toBeNull();
 
     act(() => result.current.resetScene());
     act(() => {
@@ -197,5 +246,7 @@ describe("useSolarSystemApp", () => {
     expect(result.current.currentMissionIndex).toBe(0);
     expect(result.current.completedMissionIds).toEqual([]);
     expect(result.current.isCurrentMissionComplete).toBe(false);
+    expect(result.current.missionRetryFeedback).toBeNull();
+    expect(result.current.missionSecondsRemaining).toBeNull();
   });
 });

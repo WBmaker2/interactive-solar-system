@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { missions } from "../data/missions";
 import { planets } from "../data/planets";
-import { evaluateMission } from "../lib/missions";
+import { evaluateMission, getMissionRetryFeedback } from "../lib/missions";
 import { defaultSpeedMultiplier } from "../lib/speed-options";
 import type { ComparisonMode, PlanetId } from "../types/solar-system";
 
@@ -22,6 +22,8 @@ export function useSolarSystemApp() {
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("size");
   const [isComparisonOpen, setIsComparisonOpen] = useState(false);
   const [missionProgress, setMissionProgress] = useState(createInitialMissionProgress);
+  const [missionRetryFeedback, setMissionRetryFeedback] = useState<string | null>(null);
+  const [missionSecondsRemaining, setMissionSecondsRemaining] = useState<number | null>(null);
   const [sceneResetVersion, setSceneResetVersion] = useState(0);
   const currentMission = missions[missionProgress.currentMissionIndex] ?? null;
   const isCurrentMissionComplete = currentMission
@@ -29,32 +31,50 @@ export function useSolarSystemApp() {
     : false;
 
   useEffect(() => {
+    setMissionRetryFeedback(null);
+    setMissionSecondsRemaining(null);
+
     if (currentMission === null || !isCurrentMissionComplete) {
       return;
     }
 
     const completedMissionId = currentMission.id;
-    const timeoutId = window.setTimeout(() => {
-      setMissionProgress((currentProgress) => {
-        const missionAtCurrentIndex = missions[currentProgress.currentMissionIndex] ?? null;
-
-        if (
-          missionAtCurrentIndex === null ||
-          missionAtCurrentIndex.id !== completedMissionId ||
-          !currentProgress.completedMissionIds.includes(completedMissionId)
-        ) {
-          return currentProgress;
+    setMissionSecondsRemaining(10);
+    const intervalId = window.setInterval(() => {
+      setMissionSecondsRemaining((currentSecondsRemaining) => {
+        if (currentSecondsRemaining === null) {
+          return currentSecondsRemaining;
         }
 
-        return {
-          ...currentProgress,
-          currentMissionIndex: Math.min(currentProgress.currentMissionIndex + 1, missions.length),
-        };
+        const nextSecondsRemaining = currentSecondsRemaining - 1;
+
+        if (nextSecondsRemaining > 0) {
+          return nextSecondsRemaining;
+        }
+
+        setMissionProgress((currentProgress) => {
+          const missionAtCurrentIndex = missions[currentProgress.currentMissionIndex] ?? null;
+
+          if (
+            missionAtCurrentIndex === null ||
+            missionAtCurrentIndex.id !== completedMissionId ||
+            !currentProgress.completedMissionIds.includes(completedMissionId)
+          ) {
+            return currentProgress;
+          }
+
+          return {
+            ...currentProgress,
+            currentMissionIndex: Math.min(currentProgress.currentMissionIndex + 1, missions.length),
+          };
+        });
+
+        return 0;
       });
-    }, missionAutoAdvanceDelayMs);
+    }, missionAutoAdvanceDelayMs / 10);
 
     return () => {
-      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
     };
   }, [currentMission, isCurrentMissionComplete]);
 
@@ -64,6 +84,21 @@ export function useSolarSystemApp() {
     if (planetId === null) {
       return;
     }
+
+    const selectedPlanet = planets.find((planet) => planet.id === planetId) ?? null;
+
+    if (currentMission === null || isCurrentMissionComplete || selectedPlanet === null) {
+      return;
+    }
+
+    const evaluation = evaluateMission(currentMission, { selectedPlanetId: planetId });
+
+    if (!evaluation.isComplete) {
+      setMissionRetryFeedback(getMissionRetryFeedback(currentMission, selectedPlanet));
+      return;
+    }
+
+    setMissionRetryFeedback(null);
 
     setMissionProgress((currentProgress) => {
       const mission = missions[currentProgress.currentMissionIndex] ?? null;
@@ -76,15 +111,39 @@ export function useSolarSystemApp() {
         return currentProgress;
       }
 
-      const evaluation = evaluateMission(mission, { selectedPlanetId: planetId });
-
-      if (!evaluation.isComplete) {
+      if (mission.id !== currentMission.id) {
         return currentProgress;
       }
 
       return {
         ...currentProgress,
         completedMissionIds: [...currentProgress.completedMissionIds, mission.id],
+      };
+    });
+  };
+
+  const advanceMission = () => {
+    if (currentMission === null || !isCurrentMissionComplete) {
+      return;
+    }
+
+    const completedMissionId = currentMission.id;
+    setMissionRetryFeedback(null);
+    setMissionSecondsRemaining(null);
+    setMissionProgress((currentProgress) => {
+      const missionAtCurrentIndex = missions[currentProgress.currentMissionIndex] ?? null;
+
+      if (
+        missionAtCurrentIndex === null ||
+        missionAtCurrentIndex.id !== completedMissionId ||
+        !currentProgress.completedMissionIds.includes(completedMissionId)
+      ) {
+        return currentProgress;
+      }
+
+      return {
+        ...currentProgress,
+        currentMissionIndex: Math.min(currentProgress.currentMissionIndex + 1, missions.length),
       };
     });
   };
@@ -100,6 +159,8 @@ export function useSolarSystemApp() {
     setIsPlaying(true);
     setSpeedMultiplier(defaultSpeedMultiplier);
     setMissionProgress(createInitialMissionProgress());
+    setMissionRetryFeedback(null);
+    setMissionSecondsRemaining(null);
     setSceneResetVersion((version) => version + 1);
   };
 
@@ -124,8 +185,11 @@ export function useSolarSystemApp() {
     currentMissionIndex: missionProgress.currentMissionIndex,
     completedMissionIds: missionProgress.completedMissionIds,
     isCurrentMissionComplete,
+    missionRetryFeedback,
+    missionSecondsRemaining,
     sceneResetVersion,
     selectPlanet,
+    advanceMission,
     togglePlaying,
     setSpeedMultiplier,
     resetScene,
