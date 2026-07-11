@@ -107,4 +107,33 @@ test.describe("mobile layout safety", () => {
     }));
     expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
   });
+
+  test("keeps the quick speed anchors compact and on one row at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(appEntryPath);
+
+    const anchors = page.locator(".speed-control__anchors");
+    const anchorButtons = anchors.getByRole("button");
+    const [anchorsBox, buttonBoxes] = await Promise.all([
+      anchors.boundingBox(),
+      anchorButtons.evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+
+          return { height: box.height, left: box.left, right: box.right, y: box.y };
+        })
+      ),
+    ]);
+
+    expect(anchorsBox).not.toBeNull();
+    expect(anchorsBox!.height).toBeLessThanOrEqual(36);
+    expect(buttonBoxes).toHaveLength(3);
+
+    for (const box of buttonBoxes) {
+      expect(box.height).toBeLessThanOrEqual(36);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(320);
+      expect(Math.abs(box.y - buttonBoxes[0].y)).toBeLessThanOrEqual(1);
+    }
+  });
 });
