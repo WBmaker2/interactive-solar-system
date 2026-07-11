@@ -939,6 +939,30 @@ input {
   accent-color: #ffcb62;
 }
 
+.speed-control__anchors {
+  grid-column: 3;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.speed-control__anchor {
+  min-height: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 247, 255, 0.72);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.speed-control__anchor[aria-pressed="true"] {
+  border-color: rgba(255, 196, 95, 0.45);
+  background: rgba(255, 196, 95, 0.18);
+  color: #fff2cb;
+}
+
 .control-bar,
 .info-panel,
 .scale-notice {
@@ -1161,6 +1185,10 @@ input {
 
   .speed-control__value {
     justify-self: start;
+  }
+
+  .speed-control__anchors {
+    grid-column: auto;
   }
 
   .control-bar__actions {

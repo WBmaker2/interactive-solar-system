@@ -31,7 +31,7 @@ describe("태양계 앱 셸", () => {
     expect(slider).toHaveAttribute("min", "0");
     expect(slider).toHaveAttribute("max", "11");
     expect(slider).toHaveValue("2");
-    expect(screen.getByText("x1")).toBeInTheDocument();
+    expect(slider).toHaveAttribute("aria-valuetext", "x1");
     expect(
       screen.getByRole("complementary", { name: "행성 정보 바텀 시트" })
     ).toBeInTheDocument();
