@@ -32,6 +32,7 @@ export default function App() {
   const selectedPlanet =
     planets.find((planet) => planet.id === selectedPlanetId) ?? null;
   const isOverlayOpen = isComparisonOpen || isMotionGuideOpen;
+  const shouldAnimateScene = isPlaying && !isOverlayOpen;
 
   return (
     <div className="app-shell">
@@ -70,7 +71,7 @@ export default function App() {
           <section className="scene-column">
             <SolarSystemCanvas
               onPlanetSelect={selectPlanet}
-              isPlaying={isPlaying}
+              isPlaying={shouldAnimateScene}
               planets={planets}
               selectedPlanetId={selectedPlanetId}
               sceneResetVersion={sceneResetVersion}
